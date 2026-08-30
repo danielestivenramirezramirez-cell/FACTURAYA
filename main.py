@@ -1,24 +1,28 @@
-from fastapi import FastAPI
-from app.config.database import engine, Base
-from app.controllers.cliente_controller import router as cliente_router
-from app.controllers.producto_controller import router as producto_router
-from app.controllers.factura_controller import router as factura_router
+import os
+from sqlalchemy import create_engine
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
+from dotenv import load_dotenv
 
-# Crear las tablas automáticamente en la base de datos SQLite
-Base.metadata.create_all(bind=engine)
+load_dotenv()
 
-app = FastAPI(
-    title="API FACTURAYA",
-    description="Sistema de gestión de clientes, productos y facturación con validación de Stock",
-    version="1.0.0"
-)
+# Lee la base de datos desde Railway/PostgreSQL o usa SQLite local por defecto
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./facturaya.db")
 
-# Endpoint de comprobación
-@app.get("/health", tags=["Salud"])
-def health_check():
-    return {"status": "ok", "message": "Servicio FacturaYa operando correctamente"}
+# Ajuste para compatibilidad con URI de SQLAlchemy en Railway
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-# Registrar los controladores
-app.include_router(cliente_router)
-app.include_router(producto_router)
-app.include_router(factura_router)
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
+engine = create_engine(DATABASE_URL, connect_args=connect_args)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base = declarative_base()
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
