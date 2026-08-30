@@ -1,0 +1,40 @@
+@startuml Diagrama_Secuencia_Crear_Factura
+
+actor Usuario
+participant Controller as "FacturaController"
+participant Service as "FacturaService"
+participant RepoProd as "ProductoRepository"
+participant RepoFact as "FacturaRepository"
+database PostgreSQL as DB
+
+Usuario -> Controller : POST /facturas/ (payload)
+activate Controller
+
+Controller -> Service : crear_factura(payload)
+activate Service
+
+Service -> RepoProd : obtener_por_id(producto_id)
+activate RepoProd
+RepoProd -> DB : SELECT * FROM productos WHERE id = producto_id
+DB --> RepoProd : producto
+deactivate RepoProd
+
+alt Stock Insuficiente (stock < cantidad)
+    Service --> Controller : Exception 400 ("Stock insuficiente")
+    Controller --> Usuario : HTTP 400 Bad Request
+else Stock Suficiente
+    Service -> RepoProd : actualizar_stock(producto_id, nuevo_stock)
+    Service -> RepoFact : guardar(factura)
+    activate RepoFact
+    RepoFact -> DB : INSERT INTO facturas ...
+    DB --> RepoFact : confirmación
+    deactivate RepoFact
+    
+    Service --> Controller : FacturaResponseDTO
+    Controller --> Usuario : HTTP 201 Created
+end
+
+deactivate Service
+deactivate Controller
+
+@enduml

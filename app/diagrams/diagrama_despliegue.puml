@@ -1,0 +1,26 @@
+@startuml Diagrama_Despliegue_FACTURAYA
+
+node "Cliente (Navegador Web / Postman)" {
+  component [Swagger UI / API Client] as Client
+}
+
+node "Servidor de Aplicación (Railway)" {
+  component [Uvicorn ASGI Server] as ASGI
+  node "FastAPI Application" {
+    component [Controllers / Routers] as Routers
+    component [Services & Repositories] as Backend
+    component [SQLAlchemy ORM] as ORM
+  }
+}
+
+node "Servidor de Base de Datos (Cloud PostgreSQL)" {
+  database "PostgreSQL Database" as DB
+}
+
+Client --> ASGI : HTTP / HTTPS (Port 8000)
+ASGI --> Routers
+Routers --> Backend
+Backend --> ORM
+ORM --> DB : SQL (TCP/IP Port 5432)
+
+@enduml

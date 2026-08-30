@@ -1,0 +1,42 @@
+@startuml Diagrama_Clases_FACTURAYA
+
+skinparam classAttributeIconSize 0
+
+class Cliente {
+  +int id
+  +string nombre
+  +string tipo_identificacion
+  +string numero_identificacion
+  +string telefono
+  +string correo
+}
+
+class Producto {
+  +int id
+  +string referencia
+  +string nombre
+  +float precio
+  +int stock
+}
+
+class Factura {
+  +int id
+  +datetime fecha
+  +string secuencia
+  +int cliente_id
+  +float valor_total
+}
+
+class ItemFactura {
+  +int id
+  +int factura_id
+  +int producto_id
+  +int cantidad
+  +float precio_unitario
+}
+
+Cliente "1" -- "0..*" Factura : posee >
+Factura "1" *-- "1..*" ItemFactura : contiene >
+Producto "1" -- "0..*" ItemFactura : referenciado en >
+
+@enduml
